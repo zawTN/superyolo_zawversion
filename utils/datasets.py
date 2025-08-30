@@ -390,9 +390,9 @@ class LoadImagesAndLabels(Dataset):  # for training/testing
         self.mosaic_border = [-img_size // 2, -img_size // 2]
         self.stride = stride
         if hr_input== False:
-            self.img_path = '/home/data/zhangjiaqing/dataset/VEDAI/images/' #zjq the path for 512*512 images
+            self.img_path = '/home/y0zoua01/Workspace/SuperYOLO/dataset/VEDAI/images' #zjq the path for 512*512 images
         else:
-            self.img_path = '/home/data/zhangjiaqing/dataset/VEDAI_1024/images/' #zjq the path for 1024*1024 images
+            self.img_path = '/home/y0zoua01/Workspace/SuperYOLO/dataset/VEDAI_1024/images' #zjq the path for 1024*1024 images
 
 
         with open(path, "r") as file:
@@ -675,13 +675,19 @@ class LoadImagesAndLabels_sr(Dataset):  # for training/testing
         self.mosaic_border = [-img_size // 2, -img_size // 2]
         self.stride = stride
 
-        with open(path, "r") as file:
-            self.img_files = file.readlines()
-            # for i in dele:
-            #     if i+'\n' in self.img_files:
-            #         self.img_files.remove(i+'\n')
-            for j in range(len(self.img_files)):
-                self.img_files[j] = self.img_files[j].rstrip() + '_co.png'  #self.img_path + self.img_files[j].rstrip() + '_co.png'
+        self.img_files = []
+
+        # if path is a list, loop through each txt file
+        if isinstance(path, (list, tuple)):
+            for p in path:
+                with open(p, "r") as file:
+                    self.img_files.extend(file.read().splitlines())
+        else:  # single txt file
+            with open(path, "r") as file:
+                self.img_files = file.read().splitlines()
+
+        # apply your transformation
+        self.img_files = [f.rstrip() + '_co.png' for f in self.img_files]
 
         # Check cache
         self.label_files = img2label_paths(self.img_files)  # labels
@@ -713,7 +719,7 @@ class LoadImagesAndLabels_sr(Dataset):  # for training/testing
                 x[:, 0] = 0
 
         n = len(shapes)  # number of images
-        bi = np.floor(np.arange(n) / batch_size).astype(np.int)  # batch index
+        bi = np.floor(np.arange(n) / batch_size).astype(int)  # batch index
         nb = bi[-1] + 1  # number of batches
         self.batch = bi  # batch index of image
         self.n = n
@@ -742,7 +748,7 @@ class LoadImagesAndLabels_sr(Dataset):  # for training/testing
                 elif mini > 1:
                     shapes[i] = [1, 1 / mini]
 
-            self.batch_shapes = np.ceil(np.array(shapes) * img_size / stride + pad).astype(np.int) * stride
+            self.batch_shapes = np.ceil(np.array(shapes) * img_size / stride + pad).astype(int) * stride
 
         # Cache images into memory for faster training (WARNING: large datasets may exceed system RAM)
         self.imgs = [None] * n
